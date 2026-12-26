@@ -1,9 +1,12 @@
 # =============================================================================
 # scte-plugin-generator — Portainer-managed stack
 # =============================================================================
-# Deployed from GitHub via Portainer's Git repository poll. Fronted by Caddy
-# at plugin.telcomjj.com — see the caddy/Caddyfile in homelab-utility for
-# the reverse-proxy snippet.
+# Portainer owns this stack (Git-backed, this file). It runs the image that
+# .github/workflows/publish.yml pushes to GHCR and pulls `:latest` on every
+# start or redeploy (`pull_policy: always`). There is deliberately no
+# `build:` here: with one, Portainer would build from source on the Pi. To
+# build locally, use docker-compose.local.yml. Fronted by Caddy at
+# plugin.telcomjj.com (see caddy/Caddyfile in homelab-utility).
 #
 # Networking:
 #   - Container exposes port 5000 on the internal `web` network only.
@@ -13,12 +16,9 @@
 
 services:
   scte-plugin-generator:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    image: scte-plugin-generator:latest
+    image: ghcr.io/jj358mhz/scte-plugin-generator:latest
     container_name: scte-plugin-generator
-    pull_policy: never
+    pull_policy: always
     environment:
       - TZ=America/Los_Angeles
     restart: unless-stopped

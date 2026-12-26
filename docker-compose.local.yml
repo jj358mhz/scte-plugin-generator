@@ -1,0 +1,27 @@
+# =============================================================================
+# scte-plugin-generator — local overlay
+# =============================================================================
+# Builds from source and publishes on a host port, without the external
+# auth-net network or Caddy.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build
+#   open http://localhost:8080
+#
+# Every compose command for this instance needs both -f flags.
+# -----------------------------------------------------------------------------
+
+services:
+  scte-plugin-generator:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: scte-plugin-generator:local
+    pull_policy: build
+    ports:
+      - "${WEB_PORT:-8080}:5000"
+
+networks:
+  web:
+    external: false
+    driver: bridge
+    name: scte-plugin-generator_local

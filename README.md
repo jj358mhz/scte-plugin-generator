@@ -6,7 +6,7 @@
 
 - 🌐 **Deployed:** [plugin.telcomjj.com](https://plugin.telcomjj.com) (LAN-only)
 - 📦 **Stack:** Flask + gunicorn in Docker, fronted by Caddy, managed by Portainer
-- 🚀 **Deploy:** GitOps — push to `main` triggers automatic redeploy
+- 🚀 **Deploy:** push to `main` publishes the image to GHCR; Portainer runs it
 - 🏷️ **Current version:** see [CHANGELOG.md](./CHANGELOG.md)
 
 ---
@@ -127,8 +127,9 @@ scte-plugin-generator/
 ├── app.py                          # Flask app + form parser + zip builder
 ├── requirements.txt
 ├── Dockerfile
-├── docker-compose.yml
-├── .github/workflows/deploy.yml    # GitOps: SSH to Pi, pull, rebuild
+├── docker-compose.yml              # production: GHCR image, Portainer-managed
+├── docker-compose.local.yml        # local: build from source on :8080
+├── .github/workflows/publish.yml   # build the arm64 image, push to GHCR
 ├── static/style.css
 ├── templates/
 │   ├── form.html                   # the input form
@@ -167,7 +168,7 @@ python app.py
 Or via Docker:
 
 ```bash
-docker compose up --build
+docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build
 # → http://localhost:8080
 ```
 
@@ -175,17 +176,16 @@ The dev server auto-reloads on template + code changes. `StrictUndefined` will r
 
 ## 🚀 Deployment
 
-Push to `main` → GitHub Action SSHes to `telcomjj.com:2222` → `git pull && docker compose up -d --build` → live in ~90 seconds.
+Push to `main` → `.github/workflows/publish.yml` builds the arm64 image on GitHub's arm64 runner and pushes `ghcr.io/jj358mhz/scte-plugin-generator` (`:latest`, `:sha-<short>`, and `:<version>` on `v*` tags).
 
-Prerequisites on the Pi (one-time):
-```bash
-cd ~/git/scte-plugin-generator
-git config pull.rebase false
-git config pull.ff only
-```
-(Without this, `git pull origin main` fails with `fatal: Cannot rebase onto multiple branches`.)
+Portainer owns the stack: a Git-backed stack on this repo's `docker-compose.yml`, which uses that image with `pull_policy: always`. Nothing is built on the Pi, and there's no SSH deploy.
 
-The stack runs on the `auth-net` Docker network, is managed by Portainer with `restart: unless-stopped`, and is fronted by Caddy for TLS. LAN-only via Pi-hole CNAME.
+- **Starting it** (the app is kept stopped when not in use): start the stack in Portainer. It pulls `:latest` first, so it always starts on the newest image.
+- **Already running when a new image lands:** Portainer → Stacks → scte-plugin-generator → **Pull and redeploy**.
+
+Stack settings: re-pull image and force redeployment on, polling off. A merge doesn't start a stopped app.
+
+The stack runs on the `auth-net` Docker network with `restart: unless-stopped`, and is fronted by Caddy for TLS. LAN-only via Pi-hole CNAME.
 
 ## 🔌 Extending the generator
 

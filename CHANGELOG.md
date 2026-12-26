@@ -16,7 +16,7 @@ Version bump policy:
 -
 
 ### Changed
--
+- Deployment: GitHub Actions now builds the arm64 image and publishes it to `ghcr.io/jj358mhz/scte-plugin-generator` (`publish.yml`). The Portainer stack runs that image and pulls `:latest` on every start or redeploy. This replaces the SSH deploy (`deploy.yml`), which ran `git pull && docker compose up --build` over the old WAN SSH forward. That route has been gone since the Utility Pi rebuild. Local builds use the new `docker-compose.local.yml`. No generator change, so `GENERATOR_VERSION` stays 1.6.0.
 
 ### Fixed
 -
